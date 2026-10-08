@@ -1,11 +1,10 @@
-import { AccountCircle } from "@mui/icons-material";
-import { AppBar, Button, Container, MenuItem, Select, Stack, Toolbar, Typography, type SelectChangeEvent } from "@mui/material";
+import { AppBar, Container, MenuItem, Select, Toolbar, Typography, type SelectChangeEvent } from "@mui/material";
 import { useContext } from "react";
 import { gameNames, GlobCtx } from "../main";
-import { useNavigate } from "react-router";
+import MiniProfile from "./MiniProfile";
+import Row from "../component/Row";
 
 export default function TopAppBar({ children }: any) {
-  const navigate = useNavigate()
   const globCtx = useContext(GlobCtx)!
   const gameComps = []
 
@@ -24,11 +23,7 @@ export default function TopAppBar({ children }: any) {
         gridTemplateColumns: '1fr auto 1fr',
         alignItems: 'center'
       }}>
-        <Stack
-          direction='row'
-          sx={{ alignItems: 'center' }}
-          spacing={1}
-        >
+        <Row>
           <Typography>1x1</Typography>
           <Select
             size='small'
@@ -37,19 +32,12 @@ export default function TopAppBar({ children }: any) {
           >
             {gameComps}
           </Select>
-        </Stack>
+        </Row>
         <Container>
           {children}
         </Container>
         <Container sx={{ display: 'flex', justifyContent: 'end' }}>
-          <Button
-            size='large'
-            sx={{ width: 'fit-content' }}
-            endIcon={<AccountCircle />}
-            onClick={() => { navigate('/login') }}
-          >
-            login
-          </Button>
+          <MiniProfile />
         </Container>
       </Toolbar>
     </AppBar>

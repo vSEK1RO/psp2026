@@ -11,10 +11,12 @@ import { createTheme, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/mat
 import LoginPage from './page/Login.tsx';
 import MatchPage from './page/Match.tsx';
 import StartMatchPage from './page/StartMatch.tsx';
-import UserPage from './page/User.tsx';
+import UserProfilePage from './page/UserProfile.tsx';
 import Root from './Root.tsx';
-import OauthPage from './page/Oauth.tsx';
+import OauthPage, { type OauthRes } from './page/Oauth.tsx';
 import axios from 'axios';
+import LogoutPage from './page/Logout.tsx';
+import LeaderboardPage from './page/Leaderboard.tsx';
 
 const router = createBrowserRouter([
   {
@@ -31,7 +33,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'user',
-        Component: UserPage,
+        Component: LeaderboardPage,
       },
       {
         path: 'match',
@@ -40,6 +42,14 @@ const router = createBrowserRouter([
       {
         path: 'oauth/:service',
         Component: OauthPage,
+      },
+      {
+        path: 'logout',
+        Component: LogoutPage,
+      },
+      {
+        path: 'user/:id',
+        Component: UserProfilePage,
       }
     ]
   }
@@ -48,6 +58,11 @@ const router = createBrowserRouter([
 const darkTheme = createTheme({
   palette: {
     mode: 'dark'
+  },
+  typography: {
+    allVariants: {
+      textTransform: 'none'
+    }
   }
 })
 
@@ -68,6 +83,8 @@ type GlobCtx = {
   isMobile: boolean,
   game: string,
   setGame: (_: string) => void,
+  user: OauthRes['user'] | null,
+  setUser: (_: GlobCtx['user']) => void,
 }
 
 export const GlobCtx = createContext<GlobCtx | null>(null)
@@ -75,6 +92,8 @@ export const GlobCtx = createContext<GlobCtx | null>(null)
 function GlobProvider({ children }: any) {
   const selectedGame = localStorage.getItem('game') ?? '0'
   const [game, setGame] = useState(selectedGame)
+  const curUser = JSON.parse(localStorage.getItem('user') ?? 'null')
+  const [user, setUser] = useState(curUser)
 
   return <GlobCtx value={{
     isMobile: useMediaQuery('(max-width: 768px)'),
@@ -83,6 +102,11 @@ function GlobProvider({ children }: any) {
       localStorage.setItem('game', game)
       setGame(game)
     },
+    user,
+    setUser: (user: GlobCtx['user']) => {
+      localStorage.setItem('user', JSON.stringify(user))
+      setUser(user)
+    }
   }}>
     {children}
   </GlobCtx>

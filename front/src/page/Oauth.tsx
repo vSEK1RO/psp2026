@@ -1,6 +1,6 @@
-import { useParams } from "react-router"
-import { api } from "../main"
-import { useEffect, useState } from "react"
+import { useNavigate, useParams } from "react-router"
+import { api, GlobCtx } from "../main"
+import { useContext, useEffect, useState } from "react"
 import Centainer from "../component/Centainer"
 
 export type OauthReq = {
@@ -20,6 +20,8 @@ export type OauthRes = {
 export default function OauthPage() {
   const { service } = useParams()
   const [result, setResult] = useState<string>('Please wait a little bit...');
+  const globCtx = useContext(GlobCtx)!
+  const navigate = useNavigate()
 
   useEffect(() => {
     async function authenticate() {
@@ -37,8 +39,8 @@ export default function OauthPage() {
       }
 
       const res = await api.post<OauthRes>(`/oauth/${service}`, { code })
-
-      setResult(JSON.stringify(res.data))
+      globCtx.setUser(res.data.user)
+      navigate('/')
     }
 
     authenticate().catch(e => setResult(e.message))
