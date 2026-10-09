@@ -9,11 +9,13 @@ export type OauthReq = {
 
 export type OauthRes = {
   user: {
+    id: number,
     email: string,
     name: string,
     picture: string,
     given_name: string,
     family_name: string,
+    role: 'user' | 'admin',
   }
 }
 
@@ -23,27 +25,25 @@ export default function OauthPage() {
   const globCtx = useContext(GlobCtx)!
   const navigate = useNavigate()
 
+  const params = new URLSearchParams(
+    window.location.hash.slice(1),
+  )
+
+  let code = ''
+
+  switch (service) {
+    case 'google': code = params.get('access_token')!; break
+    case 'yandex': code = params.get('access_token')!; break
+    default: throw new Error(`oauth service unknown: ${service}`)
+  }
+
   useEffect(() => {
-    async function authenticate() {
-
-      const params = new URLSearchParams(
-        window.location.hash.slice(1),
-      )
-
-      let code = ''
-
-      switch (service) {
-        case 'google': code = params.get('access_token')!; break
-        case 'yandex': code = params.get('access_token')!; break
-        default: throw new Error(`oauth service unknown: ${service}`)
-      }
-
-      const res = await api.post<OauthRes>(`/oauth/${service}`, { code })
-      globCtx.setUser(res.data.user)
-      navigate('/')
-    }
-
-    authenticate().catch(e => setResult(e.message))
+    api.post<OauthRes>(`/oauth/${service}`, { code })
+      .then(res => {
+        globCtx.setUser(res.data.user)
+        navigate('/')
+      })
+      .catch(e => setResult(e.message))
   }, [service])
 
   return <Centainer>{result}</Centainer>

@@ -19,7 +19,7 @@ export default function MiniProfile() {
         login
       </Button>
       :
-      <Button onClick={() => { navigate(`/user/1`) }}>
+      <Button onClick={() => { navigate(`/user/${glob.user!.id}`) }}>
         <Row>
           <Stack sx={{ alignItems: 'end' }}>
             <Typography>{glob.user.name}</Typography>
