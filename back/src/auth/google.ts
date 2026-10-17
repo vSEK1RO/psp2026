@@ -13,6 +13,9 @@ export async function verifyToken(accessToken: string): Promise<GoogleProfile>{
     const info = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
         params:{access_token: accessToken}, timeout: 5000
     })
+    if (info.data.aud !== config.googleClientId) {
+        throw new Error('token issued for another client')
+    }
     const res = await axios.get<GoogleProfile>('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` },
         timeout: 5000,

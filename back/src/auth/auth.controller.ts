@@ -3,12 +3,15 @@ export const authRouter = Router()
 import { addSession,removeSession , type User } from '../sessions.js'
 import {config} from '../config.js'
 import { verifyToken } from './google.js'
+
+const sessionMaxAge = 3600 * 1000//7 * 24 * 
+
 const cookieOptions : CookieOptions ={
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
+    maxAge: sessionMaxAge,
 }
-const sessionMaxAge = 7 * 24 * 3600 * 1000
 
 
 
@@ -30,7 +33,7 @@ authRouter.post('/oauth/:service', async (req, res) => {
             role: 'user',
 }
     const sid = addSession(testUsr)
-res.cookie(config.cookieName, sid, { ...cookieOptions, maxAge: sessionMaxAge   })
+res.cookie(config.cookieName, sid, cookieOptions)
     res.json({user : testUsr}) 
 })
 // :service - google/yandex
