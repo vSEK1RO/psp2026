@@ -118,17 +118,12 @@ export default function MatchPage() {
       <Typography variant='h5'>Open sessions — {gameNames[Number(globCtx.game)]}</Typography>
 
       {/* Filters */}
-      <Stack direction='row' spacing={2} flexWrap='wrap'>
+      <Stack direction='row' spacing={2} sx={{ flexWrap: 'wrap' }} >
         <TextField
           size='small'
           label='Search by host name'
           value={name}
           onChange={e => setName(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position='start'><Search fontSize='small' /></InputAdornment>
-            ),
-          }}
         />
         <TextField
           size='small'
@@ -136,86 +131,83 @@ export default function MatchPage() {
           type='number'
           value={eloMax}
           onChange={e => setEloMax(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position='start'><EmojiEvents fontSize='small' /></InputAdornment>
-            ),
-          }}
           sx={{ width: 160 }}
         />
       </Stack>
 
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : (
-        <List disablePadding>
-          {sessions.map(s => (
-            <Box key={s.id}>
-              <ListItem disablePadding secondaryAction={
-                <Button
-                  variant='contained'
-                  size='small'
-                  onClick={() => handleJoin(s)}
-                  startIcon={<SportsEsports />}
-                >
-                  Join
-                </Button>
-              }>
-                <ListItemAvatar>
-                  <Avatar src={s.hostPicture} alt={s.hostName} />
-                </ListItemAvatar>
-                <ListItemText
-                  primary={s.hostName}
-                  secondary={s.hostElo !== null ? `ELO: ${s.hostElo}` : 'ELO hidden'}
-                />
-              </ListItem>
-              <Divider component='li' />
-            </Box>
-          ))}
-          {sessions.length === 0 && (
-            <Typography color='text.secondary' sx={{ textAlign: 'center', pt: 4 }}>
-              No open sessions. Be the first — create one!
-            </Typography>
-          )}
-        </List>
-      )}
-
-      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-        <Pagination
-          count={pageCount}
-          page={page}
-          onChange={(_, v) => setPage(v)}
-          color='primary'
-        />
+      {
+    loading ? (
+      <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
+        <CircularProgress />
       </Box>
-
-      {/* Confirm-join dialog */}
-      <Dialog open={!!pending} onClose={() => !joining && setPending(null)}>
-        <DialogTitle>Join session?</DialogTitle>
-        <DialogContent>
-          <Stack direction='row' spacing={2} alignItems='center'>
-            <Avatar src={pending?.hostPicture} sx={{ width: 56, height: 56 }} />
-            <Box>
-              <Typography variant='h6'>{pending?.hostName}</Typography>
-              {pending?.hostElo !== null && (
-                <Typography color='text.secondary'>ELO: {pending?.hostElo}</Typography>
-              )}
-              <Chip label={pending?.gamemode} size='small' sx={{ mt: 0.5 }} />
-            </Box>
-          </Stack>
-          <Typography sx={{ mt: 2 }} color='text.secondary'>
-            Your join request will be sent to the host. They can accept or reject it.
+    ) : (
+      <List disablePadding>
+        {sessions.map(s => (
+          <Box key={s.id}>
+            <ListItem disablePadding secondaryAction={
+              <Button
+                variant='contained'
+                size='small'
+                onClick={() => handleJoin(s)}
+                startIcon={<SportsEsports />}
+              >
+                Join
+              </Button>
+            }>
+              <ListItemAvatar>
+                <Avatar src={s.hostPicture} alt={s.hostName} />
+              </ListItemAvatar>
+              <ListItemText
+                primary={s.hostName}
+                secondary={s.hostElo !== null ? `ELO: ${s.hostElo}` : 'ELO hidden'}
+              />
+            </ListItem>
+            <Divider component='li' />
+          </Box>
+        ))}
+        {sessions.length === 0 && (
+          <Typography color='text.secondary' sx={{ textAlign: 'center', pt: 4 }}>
+            No open sessions. Be the first — create one!
           </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPending(null)} disabled={joining}>Cancel</Button>
-          <Button variant='contained' onClick={confirmJoin} disabled={joining}>
-            {joining ? 'Connecting…' : 'Join'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Stack>
+        )}
+      </List>
+    )
+  }
+
+  <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+    <Pagination
+      count={pageCount}
+      page={page}
+      onChange={(_, v) => setPage(v)}
+      color='primary'
+    />
+  </Box>
+
+  {/* Confirm-join dialog */ }
+  <Dialog open={!!pending} onClose={() => !joining && setPending(null)}>
+    <DialogTitle>Join session?</DialogTitle>
+    <DialogContent>
+      <Stack direction='row' spacing={2} >
+        <Avatar src={pending?.hostPicture} sx={{ width: 56, height: 56 }} />
+        <Box>
+          <Typography variant='h6'>{pending?.hostName}</Typography>
+          {pending?.hostElo !== null && (
+            <Typography color='text.secondary'>ELO: {pending?.hostElo}</Typography>
+          )}
+          <Chip label={pending?.gamemode} size='small' sx={{ mt: 0.5 }} />
+        </Box>
+      </Stack>
+      <Typography sx={{ mt: 2 }} color='text.secondary'>
+        Your join request will be sent to the host. They can accept or reject it.
+      </Typography>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={() => setPending(null)} disabled={joining}>Cancel</Button>
+      <Button variant='contained' onClick={confirmJoin} disabled={joining}>
+        {joining ? 'Connecting…' : 'Join'}
+      </Button>
+    </DialogActions>
+  </Dialog>
+    </Stack >
   )
 }

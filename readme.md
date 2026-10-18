@@ -42,29 +42,26 @@ admin это подмножество regular.
 
 #### REST
 
-- POST /oauth
+далее примерный вид api, актуальный в /swagger
 
-- GET /user ? ( {name} или {elo-max} ) и {pagination}
+- POST /auth/:service
+- GET /auth/logout
 
+- GET /user ? ( {name} или {elo-max} ) и {gamemode} и {pagination}
 - GET /user/{id}
-
     - видны никнейм, аватар, число побед / поражений.
-
     - если профиль свой, то кнопка скрыть.
-
     - если чужой и не скрыт, то видны elo.
 
-- GET /user/{id}/match ? {pagination}
-
+- GET /user/{id}/match ? {gamemode} и {pagination}
 - PUT /user/{id} ? {hidden = 0 | 1}
-
     - если выполняет действие админ над юзером, то hidden будет неснимаемый
 
-- GET /match ? ( {name} или {elo-max} ) и {pagination}
+- GET /match ? ( {name} или {elo-max} ) и {gamemode} и {pagination}
 
 #### web-socket
 
-машина состояний для web-socket игровой сессии. глагол в настоящем времени - запрос клиента, в прошедшем времени - ответ сервера. CREATE / CREATED.
+/game - машина состояний для web-socket игровой сессии. глагол в настоящем времени - запрос клиента, в прошедшем времени - ответ сервера. CREATE / CREATED.
 
 ![graph.jpg](graph.jpg)
 

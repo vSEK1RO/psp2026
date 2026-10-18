@@ -85,7 +85,7 @@ export default function StartMatchPage() {
   if (!globCtx.user) {
     return (
       <Centainer>
-        <Stack spacing={2} alignItems='center'>
+        <Stack spacing={2}>
           <Typography variant='h6'>You must be logged in to create or join a session.</Typography>
           <Button variant='contained' onClick={() => navigate('/login')}>Log in</Button>
         </Stack>
@@ -130,7 +130,7 @@ export default function StartMatchPage() {
   if (phase === 'idle') {
     return (
       <Centainer>
-        <Stack spacing={3} alignItems='center' sx={{ textAlign: 'center' }}>
+        <Stack spacing={3} sx={{textAlign: 'center' }}>
           <SportsEsports sx={{ fontSize: 64, color: 'primary.main' }} />
           <Typography variant='h5'>
             Start a new session
@@ -156,7 +156,7 @@ export default function StartMatchPage() {
   if (phase === 'waiting') {
     return (
       <Centainer>
-        <Stack spacing={3} alignItems='center'>
+        <Stack spacing={3}>
           <CircularProgress size={56} />
           <Typography variant='h6'>Waiting for an opponent…</Typography>
           <Typography color='text.secondary'>Session #{sessionId}</Typography>
@@ -164,10 +164,10 @@ export default function StartMatchPage() {
         </Stack>
 
         {/* Диалог — кто-то хочет присоединиться */}
-        <Dialog open={!!joinRequest} onClose={() => {}}>
+        <Dialog open={!!joinRequest} onClose={() => { }}>
           <DialogTitle>Join request</DialogTitle>
           <DialogContent>
-            <Stack direction='row' spacing={2} alignItems='center'>
+            <Stack direction='row' spacing={2}>
               <Avatar
                 src={joinRequest?.userPicture}
                 sx={{ width: 56, height: 56 }}

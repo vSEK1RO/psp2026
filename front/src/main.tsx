@@ -13,10 +13,11 @@ import MatchPage from './page/Match.tsx';
 import StartMatchPage from './page/StartMatch.tsx';
 import UserProfilePage from './page/UserProfile.tsx';
 import Root from './Root.tsx';
-import OauthPage, { type OauthRes } from './page/Oauth.tsx';
+import OauthPage from './page/Oauth.tsx';
 import axios from 'axios';
 import LogoutPage from './page/Logout.tsx';
 import LeaderboardPage from './page/Leaderboard.tsx';
+import type { OauthRes } from './dto.ts';
 
 const router = createBrowserRouter([
   {

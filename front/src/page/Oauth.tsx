@@ -2,22 +2,7 @@ import { useNavigate, useParams } from "react-router"
 import { api, GlobCtx } from "../main"
 import { useContext, useEffect, useState } from "react"
 import Centainer from "../component/Centainer"
-
-export type OauthReq = {
-  code: string
-}
-
-export type OauthRes = {
-  user: {
-    id: number,
-    email: string,
-    name: string,
-    picture: string,
-    given_name: string,
-    family_name: string,
-    role: 'user' | 'admin',
-  }
-}
+import { OauthRes, OauthReq } from '../dto'
 
 export default function OauthPage() {
   const { service } = useParams()
@@ -38,7 +23,8 @@ export default function OauthPage() {
   }
 
   useEffect(() => {
-    api.post<OauthRes>(`/oauth/${service}`, { code })
+    const req: OauthReq = { code }
+    api.post<OauthRes>(`/auth/oauth/${service}`, req)
       .then(res => {
         globCtx.setUser(res.data.user)
         navigate('/')

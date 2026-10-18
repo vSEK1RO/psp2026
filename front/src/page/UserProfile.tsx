@@ -115,7 +115,7 @@ export default function UserProfilePage() {
   return (
     <Stack spacing={3} sx={{ px: 2, pt: 3, pb: 10, maxWidth: 640, mx: 'auto' }}>
       {/* ── Шапка профиля ── */}
-      <Stack direction='row' spacing={3} alignItems='center'>
+      <Stack direction='row' spacing={3}>
         <Avatar src={profile.picture} alt={profile.name} sx={{ width: 80, height: 80 }} />
         <Box sx={{ flex: 1 }}>
           <Row>
@@ -145,7 +145,7 @@ export default function UserProfilePage() {
       <Divider />
 
       {/* ── Действия ── */}
-      <Stack direction='row' spacing={2} flexWrap='wrap'>
+      <Stack direction='row' spacing={2} sx={{ flexWrap: 'wrap' }}>
         {/* Кнопка скрыть/открыть — для своего профиля или для администратора */}
         {(isOwnProfile || isAdmin) && (
           <Tooltip
@@ -153,8 +153,8 @@ export default function UserProfilePage() {
               isAdmin && !isOwnProfile && profile.hidden
                 ? 'Admin: profile is force-hidden (player cannot un-hide)'
                 : profile.hidden
-                ? 'Make profile visible'
-                : 'Hide profile'
+                  ? 'Make profile visible'
+                  : 'Hide profile'
             }
           >
             <span>
@@ -212,8 +212,8 @@ export default function UserProfilePage() {
                     m.result === 'win'
                       ? 'success'
                       : m.result === 'loss'
-                      ? 'error'
-                      : 'default'
+                        ? 'error'
+                        : 'default'
                   }
                   size='small'
                   sx={{ ml: 1 }}

@@ -8,7 +8,7 @@ export default function LogoutPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    api.post('/logout')
+    api.post('/auth/logout')
       .finally(() => navigate('/'))
   }, [])
 
