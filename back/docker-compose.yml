@@ -23,7 +23,7 @@ services:
   api:
     build:
       context: .
-      target: prod
+      target: dev 
 
     restart: unless-stopped
     env_file: .env

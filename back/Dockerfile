@@ -5,13 +5,7 @@ COPY package*.json ./
 FROM base AS dev
 RUN npm ci
 COPY . .
-CMD ["npm", "run", "start:dev"]
-
-FROM base AS build
-RUN npm ci
-COPY . .
-RUN npm run build
-RUN npm ci --only=production && npm cache clean --force
+CMD ["npm", "run", "dev"]
 
 FROM node:26-alpine AS prod
 WORKDIR /usr/src/app

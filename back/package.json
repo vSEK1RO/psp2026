@@ -9,7 +9,7 @@
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\"",
     "start": "nest start",
     "dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -29,7 +29,9 @@
     "@nestjs/swagger": "^12.0.2",
     "@nestjs/typeorm": "^12.0.2",
     "axios": "^1.20.0",
+    "commander": "^15.0.0",
     "nest-zod": "^2.1.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "typeorm": "^1.1.2",
