@@ -52,12 +52,20 @@ export default function LoginPage() {
     document.body.appendChild(form);
     form.submit();
   }
+  function yandexSignIn() {
+  const params = new URLSearchParams({
+    response_type: 'token',
+    client_id: '8214deaad4264a8998f6d6b4d1608083',
+    redirect_uri: import.meta.env.VITE_ORIGIN + '/oauth/yandex',
+  })
+  window.location.href = 'https://oauth.yandex.ru/authorize?' + params
+}
+
 
   addButton(<GoogleIcon />, 'google', () => {
     oauthSignIn()
   })
-  addButton(<YandexIcon />, 'yandex', () => { })
-
+  addButton(<YandexIcon />, 'yandex', yandexSignIn)
   return <Centainer>
     <Card sx={{ width: '24rem' }}>
       <CardHeader title="Log in and start playing 1x1!" />

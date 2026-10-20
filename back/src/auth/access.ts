@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import axios from 'axios';
 import z from 'zod';
 
-const implementedServices = ['google'];
+const implementedServices = ['google', 'yandex'];
 
 const googleSchema = z.object({
   sub: z.string(),
@@ -30,15 +30,44 @@ async function accessGoogle(code: string): Promise<UserInfo> {
     picture: data.picture,
   }
 }
+const yandexSchema = z.object({
+  id: z.string(),
+  display_name: z.string(),
+  default_email: z.string(),
+  default_avatar_id: z.string().optional(),
+});
 
-export async function accessService(service: string, code: string): Promise<UserInfo> {
+async function accessYandex(code: string): Promise<UserInfo> {
+  const info = await axios.get('https://login.yandex.ru/info', {
+    headers: { Authorization: `OAuth ${code}` },
+  });
+
+  const data = yandexSchema.parse(info.data);
+
+  return {
+    sub: data.id,
+    email: data.default_email,
+    name: data.display_name,
+    picture: data.default_avatar_id
+      ? `https://avatars.yandex.net/get-yapic/${data.default_avatar_id}/islands-200`
+      : '',
+  };
+}
+
+export async function accessService(
+  service: string,
+  code: string,
+): Promise<UserInfo> {
   if (!implementedServices.includes(service)) {
     throw new BadRequestException('service is not implemented');
   }
 
   switch (service) {
     case 'google':
-    default: // aah typescript (try delete this line)
       return await accessGoogle(code);
+    case 'yandex':
+      return await accessYandex(code);
+    default:
+      throw new BadRequestException('service is not implemented');
   }
 }
