@@ -1,4 +1,4 @@
-import { createContext, StrictMode, useState } from 'react'
+import { createContext, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import '@fontsource/roboto/300.css';
@@ -114,12 +114,10 @@ function GlobProvider({ children }: any) {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ThemeProvider theme={darkTheme}>
-      <CssBaseline />
-      <GlobProvider>
-        <RouterProvider router={router} />
-      </GlobProvider>
-    </ThemeProvider>
-  </StrictMode>
+  <ThemeProvider theme={darkTheme}>
+    <CssBaseline />
+    <GlobProvider>
+      <RouterProvider router={router} />
+    </GlobProvider>
+  </ThemeProvider>
 )

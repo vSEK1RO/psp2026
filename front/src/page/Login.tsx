@@ -8,6 +8,7 @@ export default function LoginPage() {
 
   function addButton(icon: React.ReactNode, name: string, handler: () => void) {
     buttons.push(<Button
+      key={buttons.length}
       variant='outlined'
       size='large'
       startIcon={icon}
