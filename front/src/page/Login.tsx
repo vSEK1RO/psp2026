@@ -21,7 +21,7 @@ export default function LoginPage() {
   /*
    * Create form to request access token from Google's OAuth 2.0 server.
    */
-  function oauthSignIn() {
+  function googleSignIn() {
     // Google's OAuth 2.0 endpoint for requesting an access token
     var oauth2Endpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
 
@@ -53,18 +53,15 @@ export default function LoginPage() {
     form.submit();
   }
   function yandexSignIn() {
-  const params = new URLSearchParams({
-    response_type: 'token',
-    client_id: '8214deaad4264a8998f6d6b4d1608083',
-    redirect_uri: import.meta.env.VITE_ORIGIN + '/oauth/yandex',
-  })
-  window.location.href = 'https://oauth.yandex.ru/authorize?' + params
-}
+    const params = new URLSearchParams({
+      response_type: 'token',
+      client_id: '8214deaad4264a8998f6d6b4d1608083',
+      redirect_uri: import.meta.env.VITE_ORIGIN + '/oauth/yandex',
+    })
+    window.location.href = 'https://oauth.yandex.ru/authorize?' + params
+  }
 
-
-  addButton(<GoogleIcon />, 'google', () => {
-    oauthSignIn()
-  })
+  addButton(<GoogleIcon />, 'google', googleSignIn)
   addButton(<YandexIcon />, 'yandex', yandexSignIn)
   return <Centainer>
     <Card sx={{ width: '24rem' }}>

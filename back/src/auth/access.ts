@@ -2,8 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import axios from 'axios';
 import z from 'zod';
 
-const implementedServices = ['google', 'yandex'];
-
 const googleSchema = z.object({
   sub: z.string(),
   email: z.string(),
@@ -58,10 +56,6 @@ export async function accessService(
   service: string,
   code: string,
 ): Promise<UserInfo> {
-  if (!implementedServices.includes(service)) {
-    throw new BadRequestException('service is not implemented');
-  }
-
   switch (service) {
     case 'google':
       return await accessGoogle(code);

@@ -3,7 +3,7 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 
 FROM base AS dev
-RUN npm ci
+RUN npm ci -v
 COPY . .
 CMD ["npm", "run", "dev"]
 
