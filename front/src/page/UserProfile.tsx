@@ -129,7 +129,7 @@ export default function UserProfilePage() {
             {profile.hiddenBy !== null && (
               <Chip icon={<Lock />} label='Hidden' size='small' color='default' />
             )}
-            {profile.role == 'admin' && !isOwnProfile && (
+            {isAdmin && !isOwnProfile && (
               <Chip icon={<AdminPanelSettings />} label='Admin view' size='small' color='warning' />
             )}
           </Row>
