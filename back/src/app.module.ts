@@ -4,12 +4,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthenticationModule } from '@nestjs/authentication'
 import { User } from './repo/user.js';
 import { Identity } from './repo/identity.js';
+import { UserModule } from './user/module.js';
 
 const isProd = process.env.NODE_ENV === 'production' 
 
 @Module({
   imports: [
     AuthModule,
+    UserModule,
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: 'postgres',

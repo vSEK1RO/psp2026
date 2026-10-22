@@ -51,15 +51,16 @@ export class AuthController {
   }
 
   setTokens(res: unknown, tokens: TokenPair) {
-    this.setCookie(res, 'access-token', tokens.accessToken);
-    this.setCookie(res, 'refresh-token', tokens.refreshToken);
+    this.setCookie(res, 'access-token', tokens.accessToken, '/');
+    this.setCookie(res, 'refresh-token', tokens.refreshToken, '/auth/refresh');
   }
 
-  setCookie(res: unknown, cookie: string, val: string) {
+  setCookie(res: unknown, cookie: string, val: string, path: string) {
     this.adapterHost.httpAdapter.setCookie(res, cookie, val, {
       secure: true,
       httpOnly: true,
       sameSite: 'strict',
+      path,
     });
   }
 }

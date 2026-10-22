@@ -11,7 +11,6 @@ import {
   ListItemText,
   Pagination,
   Stack,
-  Switch,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -25,8 +24,9 @@ import {
 import { useContext, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, gameNames, GlobCtx } from '../main'
-import type { MatchRecord, UserShort } from '../api'
+import type { MatchRecord } from '../api'
 import Row from '../component/Row'
+import type { UserProfileDTO } from '../dto'
 
 const MATCH_PAGE_SIZE = 10
 
@@ -35,7 +35,7 @@ export default function UserProfilePage() {
   const globCtx = useContext(GlobCtx)!
   const navigate = useNavigate()
 
-  const [profile, setProfile] = useState<UserShort | null>(null)
+  const [profile, setProfile] = useState<UserProfileDTO | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [matches, setMatches] = useState<MatchRecord[]>([])
   const [matchTotal, setMatchTotal] = useState(0)
@@ -50,7 +50,7 @@ export default function UserProfilePage() {
   useEffect(() => {
     setLoadingProfile(true)
     api
-      .get<UserShort>(`/user/${id}`)
+      .get<UserProfileDTO>(`/user/${id}`)
       .then(r => setProfile(r.data))
       .catch(console.error)
       .finally(() => setLoadingProfile(false))
@@ -73,20 +73,26 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     if (!id) return
-    setMatchPage(1)
-    loadMatches(1)
+    //setMatchPage(1)
+    //loadMatches(1)
   }, [id, globCtx.game])
 
-  useEffect(() => { loadMatches(matchPage) }, [matchPage])
+  // useEffect(() => { loadMatches(matchPage) }, [matchPage])
 
   // Переключить видимость профиля
-  async function toggleHidden(forceHidden?: boolean) {
-    if (!profile) return
+  async function toggleHidden() {
+    if (!profile || !globCtx.user) return
     setTogglingHidden(true)
-    const newHidden = forceHidden !== undefined ? forceHidden : !profile.hidden
+
+    let newHidden: number | null
+    if (profile.hiddenBy === null) {
+      newHidden = globCtx.user?.id
+    } else {
+      newHidden = null
+    }
     try {
       await api.put(`/user/${id}`, null, { params: { hidden: newHidden ? 1 : 0 } })
-      setProfile({ ...profile, hidden: newHidden })
+      setProfile({ ...profile, hiddenBy: newHidden })
     } catch (e) {
       console.error(e)
     } finally {
@@ -120,16 +126,16 @@ export default function UserProfilePage() {
         <Box sx={{ flex: 1 }}>
           <Row>
             <Typography variant='h5'>{profile.name}</Typography>
-            {profile.hidden && (
+            {profile.hiddenBy !== null && (
               <Chip icon={<Lock />} label='Hidden' size='small' color='default' />
             )}
-            {isAdmin && !isOwnProfile && (
+            {profile.role == 'admin' && !isOwnProfile && (
               <Chip icon={<AdminPanelSettings />} label='Admin view' size='small' color='warning' />
             )}
           </Row>
 
           {/* ELO — только если профиль открыт или смотришь свой */}
-          {(isOwnProfile || !profile.hidden) && (
+          {(isOwnProfile || profile.hiddenBy === null) && (
             <Row>
               <EmojiEvents color='primary' />
               <Typography>{profile.elo !== null ? profile.elo : '—'} ELO</Typography>
@@ -150,9 +156,9 @@ export default function UserProfilePage() {
         {(isOwnProfile || isAdmin) && (
           <Tooltip
             title={
-              isAdmin && !isOwnProfile && profile.hidden
+              isAdmin && !isOwnProfile && profile.hiddenBy !== null
                 ? 'Admin: profile is force-hidden (player cannot un-hide)'
-                : profile.hidden
+                : profile.hiddenBy !== null
                   ? 'Make profile visible'
                   : 'Hide profile'
             }
@@ -160,11 +166,11 @@ export default function UserProfilePage() {
             <span>
               <Button
                 variant='outlined'
-                startIcon={profile.hidden ? <LockOpen /> : <Lock />}
+                startIcon={profile.hiddenBy !== null ? <LockOpen /> : <Lock />}
                 onClick={() => toggleHidden()}
                 disabled={togglingHidden}
               >
-                {profile.hidden ? 'Show profile' : 'Hide profile'}
+                {profile.hiddenBy !== null ? 'Show profile' : 'Hide profile'}
               </Button>
             </span>
           </Tooltip>

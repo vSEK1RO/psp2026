@@ -15,8 +15,15 @@ export const UserDTO = z.object({
   name: z.string(),
   picture: z.string(),
   role: z.enum(['user', 'admin']),
-  hiddenBy: IdDTO.nullable(),
 });
+
+export type UserProfileDTO = z.infer<typeof UserProfileDTO>
+export const UserProfileDTO = z.object({
+  hiddenBy: IdDTO.nullable(),
+  elo: z.number().nullable(), // null if hidden
+  wins: z.number(),
+  losses: z.number(),
+}).and(UserDTO)
 
 export type OauthRes = z.infer<typeof OauthRes>;
 export const OauthRes = z.object({

@@ -1,5 +1,5 @@
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
-import { IdDTO, UserDTO } from '../dto.js';
+import { IdDTO, UserProfileDTO, UserDTO } from '../dto.js';
 
 @Entity({ name: 'users' })
 export class User {
@@ -19,5 +19,5 @@ export class User {
   role: UserDTO['role'];
 
   @Column({ type: 'int', nullable: true })
-  hiddenBy: UserDTO['hiddenBy']
+  hiddenBy: UserProfileDTO['hiddenBy']
 }
