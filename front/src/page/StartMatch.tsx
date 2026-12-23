@@ -1,4 +1,5 @@
 import {
+  Alert,
   Avatar,
   Box,
   Button,
@@ -11,76 +12,90 @@ import {
   Typography,
 } from '@mui/material'
 import { SportsEsports } from '@mui/icons-material'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api, gameNames, GlobCtx } from '../main'
+import { gameModeOf, gameNames, GlobCtx } from '../main'
 import Centainer from '../component/Centainer'
+import { gameSocket } from '../game/ws'
+import type { PublicPlayer } from '../game/protocol'
 
-type JoinRequest = {
-  userId: number
-  userName: string
-  userPicture: string
-  userElo: number | null
-}
-
-/**
- * StartMatchPage — экран создания/ожидания сессии и (в будущем) игровой экран.
- *
- * ─────────────────────────────────────────────────────────────────
- * МЕСТО ДЛЯ WEBSOCKET-КЛИЕНТА И CANVAS-ИГРЫ:
- *
- *  Шаг 1. После нажатия "Create session" → вызываем POST через WS /game
- *         с сообщением { type: 'create', gamemode }.
- *         Пока реализована заглушка: api.post('/match', ...).
- *
- *  Шаг 2. Когда сервер присылает { type: 'join_request', ... },
- *         показываем диалог (уже реализован — состояние joinRequest).
- *         Хост нажимает Accept/Reject → шлём { type: 'accept'/'reject' }.
- *
- *  Шаг 3. Когда сервер присылает { type: 'game_start' },
- *         скрываем экран ожидания и показываем <canvas>.
- *         Весь игровой цикл (ходы, синхронизация доски) реализуется
- *         в компоненте ниже, помеченном TODO CANVAS.
- *
- *  Вставьте WebSocket-логику в функции createSession() и
- *  в useEffect-хук очистки (закрытие ws при размонтировании).
- * ─────────────────────────────────────────────────────────────────
- */
 export default function StartMatchPage() {
   const globCtx = useContext(GlobCtx)!
   const navigate = useNavigate()
 
   const [phase, setPhase] = useState<'idle' | 'waiting' | 'game'>('idle')
   const [sessionId, setSessionId] = useState<number | null>(null)
-  const [joinRequest, setJoinRequest] = useState<JoinRequest | null>(null)
+  const [joinRequest, setJoinRequest] = useState<PublicPlayer | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  // ── TODO: WEBSOCKET ──────────────────────────────────────────
-  // const wsRef = useRef<WebSocket | null>(null)
-  //
-  // useEffect(() => {
-  //   return () => { wsRef.current?.close() }
-  // }, [])
-  //
-  // function openWS(sid: number) {
-  //   const ws = new WebSocket(
-  //     `${location.origin.replace('http', 'ws')}/game?session=${sid}`
-  //   )
-  //   wsRef.current = ws
-  //   ws.onmessage = (e) => {
-  //     const msg = JSON.parse(e.data)
-  //     switch (msg.type) {
-  //       case 'join_request':
-  //         setJoinRequest(msg)
-  //         break
-  //       case 'game_start':
-  //         setJoinRequest(null)
-  //         setPhase('game')
-  //         break
-  //     }
-  //   }
-  // }
-  // ─────────────────────────────────────────────────────────────
+  const activeSessionRef = useRef<number | null>(null)
+  const startedRef = useRef(false)
+
+  useEffect(() => {
+    const unsubscribe = gameSocket.subscribe(message => {
+      switch (message.type) {
+        case 'created':
+          startedRef.current = false
+          activeSessionRef.current = message.sessionId
+          setSessionId(message.sessionId)
+          setPhase('waiting')
+          setLoading(false)
+          setError(null)
+          break
+        case 'entered':
+          if (message.role === 'master') {
+            setJoinRequest(message.user)
+            setError(null)
+          }
+          break
+        case 'state':
+          if (message.state.sessionId === activeSessionRef.current && message.state.hostState === 'OPPONENT_WAITING') {
+            setJoinRequest(null)
+          }
+          break
+        case 'accepted':
+          setJoinRequest(null)
+          break
+        case 'started':
+          startedRef.current = true
+          setJoinRequest(null)
+          setLoading(false)
+          navigate(`/game/${message.sessionId}`)
+          break
+        case 'declined':
+          setLoading(false)
+          setError(message.reason)
+          break
+        case 'cancelled':
+          activeSessionRef.current = null
+          setPhase('idle')
+          setSessionId(null)
+          setJoinRequest(null)
+          setLoading(false)
+          break
+        case 'disconnected':
+          setLoading(false)
+          if (activeSessionRef.current !== null) {
+            activeSessionRef.current = null
+            setPhase('idle')
+            setSessionId(null)
+            setJoinRequest(null)
+            setError('Connection to server was lost')
+          }
+          break
+      }
+    })
+    return unsubscribe
+  }, [navigate])
+
+  useEffect(() => {
+    return () => {
+      if (!startedRef.current && activeSessionRef.current !== null) {
+        gameSocket.send({ type: 'cancel' })
+      }
+    }
+  }, [])
 
   if (!globCtx.user) {
     return (
@@ -93,44 +108,30 @@ export default function StartMatchPage() {
     )
   }
 
-  async function createSession() {
+  function createSession() {
     setLoading(true)
-    try {
-      // ── TODO: заменить REST-вызов на WebSocket { type: 'create', gamemode } ──
-      const r = await api.post<{ id: number }>('/match', { gamemode: globCtx.game })
-      setSessionId(r.data.id)
-      setPhase('waiting')
-      // openWS(r.data.id)  // ← раскомментировать после реализации WS
-    } catch (e: any) {
-      console.error('Failed to create session', e)
-    } finally {
-      setLoading(false)
-    }
+    setError(null)
+    gameSocket.send({ type: 'create', gamemode: gameModeOf(globCtx.game) })
   }
 
   function handleAccept() {
-    // ── TODO: wsRef.current?.send(JSON.stringify({ type: 'accept' })) ──
-    console.warn('TODO: send accept via WebSocket')
+    gameSocket.send({ type: 'accept' })
     setJoinRequest(null)
   }
 
   function handleReject() {
-    // ── TODO: wsRef.current?.send(JSON.stringify({ type: 'reject' })) ──
-    console.warn('TODO: send reject via WebSocket')
+    gameSocket.send({ type: 'decline' })
     setJoinRequest(null)
   }
 
   function cancelSession() {
-    // ── TODO: wsRef.current?.close() ──
-    setPhase('idle')
-    setSessionId(null)
+    gameSocket.send({ type: 'cancel' })
   }
 
-  // ── Фаза idle — предложение создать сессию ──────────────────
   if (phase === 'idle') {
     return (
       <Centainer>
-        <Stack spacing={3} sx={{textAlign: 'center' }}>
+        <Stack spacing={3} sx={{ textAlign: 'center' }}>
           <SportsEsports sx={{ fontSize: 64, color: 'primary.main' }} />
           <Typography variant='h5'>
             Start a new session
@@ -138,6 +139,7 @@ export default function StartMatchPage() {
           <Typography color='text.secondary'>
             Game: <strong>{gameNames[Number(globCtx.game)]}</strong>
           </Typography>
+          {error && <Alert severity='error'>{error}</Alert>}
           <Button
             variant='contained'
             size='large'
@@ -152,87 +154,42 @@ export default function StartMatchPage() {
     )
   }
 
-  // ── Фаза waiting — ожидание второго игрока ───────────────────
-  if (phase === 'waiting') {
-    return (
-      <Centainer>
-        <Stack spacing={3}>
-          <CircularProgress size={56} />
-          <Typography variant='h6'>Waiting for an opponent…</Typography>
-          <Typography color='text.secondary'>Session #{sessionId}</Typography>
-          <Button variant='outlined' onClick={cancelSession}>Cancel</Button>
-        </Stack>
-
-        {/* Диалог — кто-то хочет присоединиться */}
-        <Dialog open={!!joinRequest} onClose={() => { }}>
-          <DialogTitle>Join request</DialogTitle>
-          <DialogContent>
-            <Stack direction='row' spacing={2}>
-              <Avatar
-                src={joinRequest?.userPicture}
-                sx={{ width: 56, height: 56 }}
-              />
-              <Box>
-                <Typography variant='h6'>{joinRequest?.userName}</Typography>
-                {joinRequest?.userElo !== null && (
-                  <Typography color='text.secondary'>
-                    ELO: {joinRequest?.userElo}
-                  </Typography>
-                )}
-              </Box>
-            </Stack>
-            <Typography sx={{ mt: 2 }} color='text.secondary'>
-              wants to join your session. Accept or reject?
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button color='error' onClick={handleReject}>Reject</Button>
-            <Button variant='contained' onClick={handleAccept}>Accept</Button>
-          </DialogActions>
-        </Dialog>
-      </Centainer>
-    )
-  }
-
-  // ── Фаза game — CANVAS-ИГРА ───────────────────────────────────
-  // ─────────────────────────────────────────────────────────────
-  // TODO CANVAS: здесь нужно разместить компонент с <canvas>.
-  //
-  // Пример структуры:
-  //   <Box sx={{ width: '100%', height: '100%' }}>
-  //     <canvas ref={canvasRef} />
-  //   </Box>
-  //
-  // Игровой цикл принимает ходы через WS:
-  //   ws.onmessage = (e) => {
-  //     const msg = JSON.parse(e.data)
-  //     if (msg.type === 'move') applyMove(msg.move)
-  //     if (msg.type === 'game_over') showResult(msg.result)
-  //   }
-  //
-  // Для отправки хода:
-  //   ws.send(JSON.stringify({ type: 'move', move: {...} }))
-  // ─────────────────────────────────────────────────────────────
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '80vh',
-        gap: 2,
-      }}
-    >
-      <Typography variant='h4' color='text.secondary'>
-        🎮 Game screen
-      </Typography>
-      <Typography color='text.secondary'>
-        Canvas игры ({gameNames[Number(globCtx.game)]}) будет здесь.
-      </Typography>
-      <Typography variant='caption' color='text.disabled'>
-        Session #{sessionId} · реализуйте WebSocket-клиент и canvas-рендер
-      </Typography>
-    </Box>
+    <Centainer>
+      <Stack spacing={3} sx={{ alignItems: 'center' }}>
+        <CircularProgress size={56} />
+        <Typography variant='h6'>Waiting for an opponent…</Typography>
+        <Typography color='text.secondary'>Session #{sessionId}</Typography>
+        {error && <Alert severity='warning'>{error}</Alert>}
+        <Button variant='outlined' onClick={cancelSession}>Cancel</Button>
+      </Stack>
+
+      <Dialog open={!!joinRequest} onClose={() => { }}>
+        <DialogTitle>Join request</DialogTitle>
+        <DialogContent>
+          <Stack direction='row' spacing={2}>
+            <Avatar
+              src={joinRequest?.picture}
+              sx={{ width: 56, height: 56 }}
+            />
+            <Box>
+              <Typography variant='h6'>{joinRequest?.name}</Typography>
+              {joinRequest?.elo !== null && joinRequest?.elo !== undefined && (
+                <Typography color='text.secondary'>
+                  ELO: {joinRequest.elo}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+          <Typography sx={{ mt: 2 }} color='text.secondary'>
+            wants to join your session. Accept or reject?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button color='error' onClick={handleReject}>Reject</Button>
+          <Button variant='contained' onClick={handleAccept}>Accept</Button>
+        </DialogActions>
+      </Dialog>
+    </Centainer>
   )
 }

@@ -1,5 +1,15 @@
 // Shared API types
 
+export type UserShort = {
+  id: number
+  name: string
+  picture: string
+  elo: number | null
+  wins: number
+  losses: number
+  hidden: boolean
+}
+
 export type MatchSession = {
   id: number
   hostId: number

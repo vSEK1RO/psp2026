@@ -4,7 +4,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthenticationModule } from '@nestjs/authentication'
 import { User } from './repo/user.js';
 import { Identity } from './repo/identity.js';
+import { PlayerStats } from './repo/player-stats.js';
+import { Match } from './repo/match.js';
 import { UserModule } from './user/module.js';
+import { GameModule } from './game/module.js';
 
 const isProd = process.env.NODE_ENV === 'production' 
 
@@ -12,6 +15,7 @@ const isProd = process.env.NODE_ENV === 'production'
   imports: [
     AuthModule,
     UserModule,
+    GameModule,
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: 'postgres',
@@ -19,7 +23,7 @@ const isProd = process.env.NODE_ENV === 'production'
       username: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
-      entities: [User, Identity],
+      entities: [User, Identity, PlayerStats, Match],
       synchronize: !isProd,
     }),
     AuthenticationModule.forRoot({

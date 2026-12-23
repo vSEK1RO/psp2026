@@ -1,4 +1,4 @@
-import { createContext, useState } from 'react'
+import { createContext, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import '@fontsource/roboto/300.css';
@@ -14,10 +14,12 @@ import StartMatchPage from './page/StartMatch.tsx';
 import UserProfilePage from './page/UserProfile.tsx';
 import Root from './Root.tsx';
 import OauthPage from './page/Oauth.tsx';
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import LogoutPage from './page/Logout.tsx';
 import LeaderboardPage from './page/Leaderboard.tsx';
+import GamePage from './page/GamePage.tsx';
 import type { OauthRes } from './dto.ts';
+import type { Gamemode } from './game/protocol.ts';
 
 const router = createBrowserRouter([
   {
@@ -51,6 +53,10 @@ const router = createBrowserRouter([
       {
         path: 'user/:id',
         Component: UserProfilePage,
+      },
+      {
+        path: 'game/:sessionId',
+        Component: GamePage,
       }
     ]
   }
@@ -75,10 +81,62 @@ export const api = axios.create({
   },
 })
 
+type RetryRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean
+}
+
+let refreshPromise: Promise<void> | null = null
+
+function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = api.post('/auth/refresh')
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+api.interceptors.response.use(
+  response => response,
+  async (error: AxiosError) => {
+    const request = error.config as RetryRequestConfig | undefined
+
+    if (
+      error.response?.status !== 401
+      || !request
+      || request._retry
+      || request.url?.startsWith('/auth/')
+    ) {
+      return Promise.reject(error)
+    }
+
+    request._retry = true
+
+    try {
+      await refreshAccessToken()
+      return api(request)
+    } catch (refreshError) {
+      if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+        localStorage.removeItem('user')
+        window.dispatchEvent(new Event('auth:logout'))
+      }
+      return Promise.reject(refreshError)
+    }
+  },
+)
+
 export const gameNames = [
   'Russian draughts',
   'Renju',
 ]
+
+export const gameModes: Gamemode[] = ['draughts', 'renju']
+
+export function gameModeOf(game: string): Gamemode {
+  return gameModes[Number(game)] ?? 'draughts'
+}
 
 type GlobCtx = {
   isMobile: boolean,
@@ -95,6 +153,12 @@ function GlobProvider({ children }: any) {
   const [game, setGame] = useState(selectedGame)
   const curUser = JSON.parse(localStorage.getItem('user') ?? 'null')
   const [user, setUser] = useState(curUser)
+
+  useEffect(() => {
+    const logout = () => setUser(null)
+    window.addEventListener('auth:logout', logout)
+    return () => window.removeEventListener('auth:logout', logout)
+  }, [])
 
   return <GlobCtx value={{
     isMobile: useMediaQuery('(max-width: 768px)'),

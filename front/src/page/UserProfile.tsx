@@ -21,9 +21,9 @@ import {
   Logout as LogoutIcon,
   AdminPanelSettings,
 } from '@mui/icons-material'
-import { useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { api, gameNames, GlobCtx } from '../main'
+import { api, gameModeOf, gameNames, GlobCtx } from '../main'
 import type { MatchRecord } from '../api'
 import Row from '../component/Row'
 import type { UserProfileDTO } from '../dto'
@@ -45,23 +45,28 @@ export default function UserProfilePage() {
 
   const isOwnProfile = globCtx.user?.id === Number(id)
   const isAdmin = globCtx.user?.role === 'admin'
+  const hiddenByAdmin = profile !== null
+    && profile.hiddenBy !== null
+    && profile.hiddenBy !== profile.id
+    && !isAdmin
 
-  // Загрузить профиль
   useEffect(() => {
     setLoadingProfile(true)
     api
-      .get<UserProfileDTO>(`/user/${id}`)
+      .get<UserProfileDTO>(`/user/${id}`, {
+        params: { gamemode: gameModeOf(globCtx.game) },
+      })
       .then(r => setProfile(r.data))
       .catch(console.error)
       .finally(() => setLoadingProfile(false))
-  }, [id])
+  }, [id, globCtx.game])
 
-  // Загрузить историю матчей
-  function loadMatches(page: number) {
+  const loadMatches = useCallback((page: number) => {
+    if (!id) return
     setLoadingMatches(true)
     api
       .get<{ matches: MatchRecord[]; total: number }>(`/user/${id}/match`, {
-        params: { gamemode: globCtx.game, pagination: String(page) },
+        params: { gamemode: gameModeOf(globCtx.game), pagination: String(page) },
       })
       .then(r => {
         setMatches(r.data.matches)
@@ -69,30 +74,29 @@ export default function UserProfilePage() {
       })
       .catch(console.error)
       .finally(() => setLoadingMatches(false))
-  }
-
-  useEffect(() => {
-    if (!id) return
-    //setMatchPage(1)
-    //loadMatches(1)
   }, [id, globCtx.game])
 
-  // useEffect(() => { loadMatches(matchPage) }, [matchPage])
+  useEffect(() => {
+    loadMatches(matchPage)
+  }, [loadMatches, matchPage])
 
-  // Переключить видимость профиля
+  useEffect(() => {
+    setMatchPage(1)
+  }, [id, globCtx.game])
+
   async function toggleHidden() {
-    if (!profile || !globCtx.user) return
+    if (!profile || !globCtx.user || hiddenByAdmin) return
     setTogglingHidden(true)
 
-    let newHidden: number | null
-    if (profile.hiddenBy === null) {
-      newHidden = globCtx.user?.id
-    } else {
-      newHidden = null
-    }
+    const newHidden = profile.hiddenBy === null ? globCtx.user.id : null
     try {
-      await api.put(`/user/${id}`, null, { params: { hidden: newHidden ? 1 : 0 } })
-      setProfile({ ...profile, hiddenBy: newHidden })
+      const r = await api.put<UserProfileDTO>(`/user/${id}`, null, {
+        params: {
+          hidden: newHidden ? 1 : 0,
+          gamemode: gameModeOf(globCtx.game),
+        },
+      })
+      setProfile(r.data)
     } catch (e) {
       console.error(e)
     } finally {
@@ -156,11 +160,13 @@ export default function UserProfilePage() {
         {(isOwnProfile || isAdmin) && (
           <Tooltip
             title={
-              isAdmin && !isOwnProfile && profile.hiddenBy !== null
-                ? 'Admin: profile is force-hidden (player cannot un-hide)'
-                : profile.hiddenBy !== null
-                  ? 'Make profile visible'
-                  : 'Hide profile'
+              hiddenByAdmin
+                ? 'Profile was hidden by an administrator'
+                : isAdmin && !isOwnProfile && profile.hiddenBy !== null
+                  ? 'Admin: profile is force-hidden (player cannot un-hide)'
+                  : profile.hiddenBy !== null
+                    ? 'Make profile visible'
+                    : 'Hide profile'
             }
           >
             <span>
@@ -168,7 +174,7 @@ export default function UserProfilePage() {
                 variant='outlined'
                 startIcon={profile.hiddenBy !== null ? <LockOpen /> : <Lock />}
                 onClick={() => toggleHidden()}
-                disabled={togglingHidden}
+                disabled={togglingHidden || hiddenByAdmin}
               >
                 {profile.hiddenBy !== null ? 'Show profile' : 'Hide profile'}
               </Button>
