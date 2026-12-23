@@ -29,10 +29,10 @@ const isProd = process.env.NODE_ENV === 'production'
     AuthenticationModule.forRoot({
       accessToken: {
         key: process.env.JWT_SECRET!,
-        ttl: isProd ? '15m' : '15s',
+        ttl: '15m',
       },
       refreshToken: {
-        ttl: isProd ? '30d' : '45s',
+        ttl: '30d',
       }
     }),
   ],

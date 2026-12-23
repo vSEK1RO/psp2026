@@ -90,7 +90,7 @@ export default function UserProfilePage() {
 
     const newHidden = profile.hiddenBy === null ? globCtx.user.id : null
     try {
-      const r = await api.put<UserProfileDTO>(`/user/${id}`, null, {
+      const r = await api.put<UserProfileDTO>(`/user/${id}`, {}, {
         params: {
           hidden: newHidden ? 1 : 0,
           gamemode: gameModeOf(globCtx.game),

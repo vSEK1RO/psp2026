@@ -117,13 +117,6 @@ export default function GamePage() {
     }
   }
 
-  function leaveGame() {
-    if (!finished) {
-      gameSocket.send({ type: 'cancel' })
-    }
-    navigate('/match')
-  }
-
   return <Centainer>
     <Stack spacing={2} sx={{ alignItems: 'center', width: '100%', pb: 4 }}>
       <Paper variant='outlined' sx={{ width: '100%', maxWidth: 760, p: 2 }}>
@@ -177,9 +170,6 @@ export default function GamePage() {
       <Stack direction='row' spacing={2}>
         <Button variant='outlined' color='error' onClick={resign} disabled={finished}>
           Resign
-        </Button>
-        <Button variant='outlined' onClick={leaveGame}>
-          {finished ? 'To sessions' : 'Forfeit and leave'}
         </Button>
       </Stack>
     </Stack>
