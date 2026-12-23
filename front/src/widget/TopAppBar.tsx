@@ -1,15 +1,14 @@
-import { AppBar, Container, MenuItem, Select, Toolbar, Typography, type SelectChangeEvent } from "@mui/material";
+import { AppBar, Box, MenuItem, Select, Stack, Toolbar, Typography, type SelectChangeEvent } from "@mui/material";
 import { useContext } from "react";
 import { gameNames, GlobCtx } from "../main";
 import MiniProfile from "./MiniProfile";
-import Row from "../component/Row";
 
 export default function TopAppBar({ children }: any) {
   const globCtx = useContext(GlobCtx)!
   const gameComps = []
 
   for (let i = 0; i < gameNames.length; ++i) {
-    gameComps.push(<MenuItem value={i}>{gameNames[i]}</MenuItem>)
+    gameComps.push(<MenuItem key={i} value={i}>{gameNames[i]}</MenuItem>)
   }
 
   function handleChange(e: SelectChangeEvent) {
@@ -17,28 +16,51 @@ export default function TopAppBar({ children }: any) {
   }
 
   return <>
-    <AppBar position='static' variant='outlined' sx={{ zIndex: 1000 }}>
-      <Toolbar sx={{
-        display: 'grid',
-        gridTemplateColumns: '1fr auto 1fr',
-        alignItems: 'center'
-      }}>
-        <Row>
-          <Typography>1x1</Typography>
+    <AppBar position='static' variant='outlined' sx={{ zIndex: 1000, width: '100%' }}>
+      <Toolbar
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 1,
+          minWidth: 0,
+          px: { xs: 1.5, sm: 3 },
+        }}
+      >
+        <Stack
+          direction='row'
+          spacing={1}
+          sx={{ alignItems: 'center', minWidth: 0, flexShrink: 0 }}
+        >
+          <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>1x1</Typography>
           <Select
             size='small'
             value={globCtx.game}
             onChange={handleChange}
+            sx={{
+              minWidth: { xs: 96, sm: 150 },
+              maxWidth: { xs: 130, sm: 210 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              '& .MuiSelect-select': {
+                py: { xs: 0.5, sm: 0.75 },
+                pl: { xs: 1, sm: 1.5 },
+                pr: { xs: 2.5, sm: 3.5 },
+              },
+            }}
           >
             {gameComps}
           </Select>
-        </Row>
-        <Container>
-          {children}
-        </Container>
-        <Container sx={{ display: 'flex', justifyContent: 'end' }}>
+        </Stack>
+
+        {!globCtx.isMobile && (
+          <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', minWidth: 0, overflow: 'hidden' }}>
+            {children}
+          </Box>
+        )}
+
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', minWidth: 0, overflow: 'hidden' }}>
           <MiniProfile />
-        </Container>
+        </Box>
       </Toolbar>
     </AppBar>
   </>
