@@ -32,7 +32,7 @@ export default function LoginPage() {
 
     // Parameters to pass to OAuth 2.0 endpoint.
     var params: any = {
-      'client_id': '452147611603-vk4ub255il8s58o00i6cldche7oe6k7e.apps.googleusercontent.com ',
+      'client_id': '452147611603-vk4ub255il8s58o00i6cldche7oe6k7e.apps.googleusercontent.com',
       'redirect_uri': import.meta.env.VITE_ORIGIN + '/oauth/google',
       'response_type': 'token',
       'scope': 'openid email profile',
