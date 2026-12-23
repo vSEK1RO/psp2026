@@ -160,16 +160,34 @@ log "Сборка frontend (npm ci && npm run build)"
 (
   cd "${APP_DIR}/front"
   npm ci --include=dev --no-audit --no-fund
+  if [ ! -d "${APP_DIR}/front/node_modules/zod" ]; then
+    warn "zod не установился через npm ci — устанавливаю явно"
+    npm install --no-save --include=dev zod
+  fi
+  [ -d "${APP_DIR}/front/node_modules/zod" ] || die "В ${APP_DIR}/front/node_modules отсутствует zod, сборка невозможна"
 
   # front/src/dto.ts — симлинк на back/src/dto.ts, который импортирует zod.
-  # Резолвер идёт по реальному пути back/src и ищет back/node_modules, а на
-  # сервере его нет (node_modules backend живут только в контейнере).
-  # На время сборки подставляем back/node_modules из front/node_modules.
-  cleanup_link=0
-  if [ ! -e "${APP_DIR}/back/node_modules" ] && [ ! -L "${APP_DIR}/back/node_modules" ]; then
-    ln -s ../front/node_modules "${APP_DIR}/back/node_modules"
-    cleanup_link=1
-    trap '[ "${cleanup_link}" = 1 ] && rm -f "${APP_DIR}/back/node_modules"' EXIT
+  # Резолвер идёт по реальному пути back/src и ищет back/node_modules/zod,
+  # а на сервере node_modules backend нет (они только в контейнере).
+  # На время сборки подставляем туда zod из front/node_modules.
+  BACK_NM="${APP_DIR}/back/node_modules"
+  ZOD_LINK="${BACK_NM}/zod"
+  cleanup_zod=0
+  created_back_nm=0
+  if [ ! -d "${ZOD_LINK}" ]; then
+    if [ -L "${BACK_NM}" ] && [ ! -e "${BACK_NM}" ]; then
+      rm -f "${BACK_NM}"
+    fi
+    if [ ! -e "${BACK_NM}" ]; then
+      mkdir -p "${BACK_NM}"
+      created_back_nm=1
+    elif [ ! -d "${BACK_NM}" ]; then
+      printf 'Путь %s существует и не является каталогом — удалите его и повторите запуск.\n' "${BACK_NM}" >&2
+      exit 1
+    fi
+    ln -s ../../front/node_modules/zod "${ZOD_LINK}"
+    cleanup_zod=1
+    trap 'rm -f "${ZOD_LINK}"; [ "${created_back_nm}" = 1 ] && rmdir "${BACK_NM}" 2>/dev/null || true' EXIT
   fi
   npm run build
 )
@@ -189,32 +207,71 @@ services:
   api:
     ports: !override
       - "127.0.0.1:3000:3000"
+    # Страховка: если node_modules в образе/томе оказался пустым,
+    # ставим dev-зависимости (включая @nestjs/cli) перед запуском.
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -x node_modules/.bin/nest ]; then
+          npm install --include=dev --no-audit --no-fund
+        fi
+        exec npm run dev
   postgres:
     ports: !override
       - "127.0.0.1:5432:5432"
 EOF
 
 cd "${APP_DIR}/back"
+
+# Хостовый node_modules не нужен (зависимости API работают в контейнере) и
+# мешает сборке: COPY . . в Dockerfile перезаписал бы им node_modules образа,
+# а пустой/битый каталог ломает запуск (nest: not found).
+rm -rf "${APP_DIR}/back/node_modules"
+
+# Исключаем из контекста сборки артефакты и секреты.
+cat > "${APP_DIR}/back/.dockerignore" <<'EOF'
+node_modules
+dist
+*.tsbuildinfo
+.env
+.git
+EOF
+
 if ! docker compose config -q >/dev/null 2>&1; then
   warn "docker compose не поддерживает тег !override или конфигурация некорректна — удаляю override и продолжаю без ограничения портов."
   rm -f "${OVERRIDE}"
   docker compose config -q
 fi
 
-log "Сборка и запуск контейнеров (docker compose up -d --build)"
-docker compose up -d --build --remove-orphans
+log "Сборка образа API без кэша (docker compose build --no-cache api)"
+docker compose build --no-cache api
+
+log "Запуск контейнеров"
+# --renew-anon-volumes: пересоздать анонимный том node_modules из свежего образа,
+# --force-recreate: не переиспользовать старый контейнер с пустым томом.
+docker compose up -d --no-build --remove-orphans --force-recreate --renew-anon-volumes
 
 log "Ожидание готовности API на http://127.0.0.1:3000 ..."
 api_ready=0
-for _ in $(seq 1 90); do
-  if curl -fsS --max-time 5 "http://127.0.0.1:3000/api/match?gamemode=draughts" >/dev/null 2>&1; then
+for _ in $(seq 1 60); do
+  if curl --noproxy '*' -fsS --max-time 5 \
+      "http://127.0.0.1:3000/api/match?gamemode=draughts" >/dev/null 2>&1; then
     api_ready=1
     break
   fi
   sleep 2
 done
 if [ "${api_ready}" -ne 1 ]; then
+  warn "API не ответил за 120 секунд. Диагностика:"
+  docker compose ps -a || true
+  printf '\n--- docker compose logs api ---\n'
   docker compose logs --tail=100 api || true
+  printf '\n--- docker compose logs postgres ---\n'
+  docker compose logs --tail=50 postgres || true
+  printf '\n--- curl /api/match ---\n'
+  curl --noproxy '*' -i --max-time 5 \
+    "http://127.0.0.1:3000/api/match?gamemode=draughts" || true
   die "API не ответил за отведённое время"
 fi
 log "API доступен"

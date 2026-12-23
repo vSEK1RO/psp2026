@@ -32,7 +32,7 @@ export default function LoginPage() {
 
     // Parameters to pass to OAuth 2.0 endpoint.
     var params: any = {
-      'client_id': '768972603313-ff1gbgllfg93vcahba8dgvsv6v1i9dub.apps.googleusercontent.com',
+      'client_id': '452147611603-vk4ub255il8s58o00i6cldche7oe6k7e.apps.googleusercontent.com ',
       'redirect_uri': import.meta.env.VITE_ORIGIN + '/oauth/google',
       'response_type': 'token',
       'scope': 'openid email profile',
@@ -55,7 +55,7 @@ export default function LoginPage() {
   function yandexSignIn() {
     const params = new URLSearchParams({
       response_type: 'token',
-      client_id: '8214deaad4264a8998f6d6b4d1608083',
+      client_id: 'ad48d9961c8342c7a472bbf0226ca009',
       redirect_uri: import.meta.env.VITE_ORIGIN + '/oauth/yandex',
     })
     window.location.href = 'https://oauth.yandex.ru/authorize?' + params
