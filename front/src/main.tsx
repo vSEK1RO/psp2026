@@ -76,8 +76,8 @@ export const api = axios.create({
 })
 
 export const gameNames = [
-  'Dots (paper-and-pencil)',
   'Russian draughts',
+  'Renju',
 ]
 
 type GlobCtx = {
